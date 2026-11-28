@@ -67,9 +67,16 @@ pub fn main() void {
         }
         const dt = c.sfTime_asSeconds(c.sfClock_restart(clock));
 
-        PhysicsWorld.applyGravity(objectManager.getShapes(), dt);
-        PhysicsWorld.integratePositions(objectManager.getShapes(), dt);
-        PhysicsWorld.handleCollisions(objectManager.getShapes(), width, height);
+        PhysicsWorld.update(
+            objectManager.getShapes(),
+            dt,
+            1,
+            true,
+            true,
+            true,
+            width,
+            height,
+        );
 
         renderer.clear(c.sfWhite);
         renderer.drawShapes(objectManager.getShapes());
