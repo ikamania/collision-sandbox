@@ -2,8 +2,13 @@
 
 A 2D collision simulation built from scratch in Zig and rendered with CSFML. The project implements a physics system with gravity, AABB collision detection, and impulse-based collision response.
 
-**The collision system can also be used to calculate the digits of π by simulating elastic collisions between two bodies and a wall. 
-It's a neat demonstration of how a simple physics simulation can produce a surprisingly mathematical result.**
+**Galperin billiards experiment**
+
+The simulation includes a Galperin billiards experiment, where two blocks with different masses collide elastically with each other and a wall. The number of collisions corresponds to the digits of π.
+
+(Higher mass ratios require more physics substeps to accurately detect collisions. Increasing the number of substeps can significantly impact performance, causing the simulation to become laggy.)
+
+- G. Galperin, *Playing Pool with π (The Number π from a Billiard Point of View)*, 2003. [Read the paper (PDF)](https://www.maths.tcd.ie/~lebed/Galperin.%20Playing%20pool%20with%20pi.pdf)
 
 ## Build and run
 
