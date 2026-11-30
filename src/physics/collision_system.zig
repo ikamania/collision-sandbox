@@ -43,8 +43,8 @@ pub const CollisionSystem = struct {
     }
 
     fn rectangleToRectangle(rect_a: *Rectangle, rect_b: *Rectangle) ?Collision {
-        const a = rect_a.body;
-        const b = rect_b.body;
+        const a = &rect_a.body;
+        const b = &rect_b.body;
 
         const a_right = a.position.x + a.width;
         const b_right = b.position.x + b.width;
