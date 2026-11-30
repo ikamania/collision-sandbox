@@ -32,33 +32,32 @@ pub fn main() void {
 
     //
     var objectManager = ObjectManager{};
-    var world = PhysicsWorld{ .gravity = 9.8, .substeps = 1 };
+    var world = PhysicsWorld{ .gravity = 9.8, .substeps = 1000 };
     //
-    var p = std.Random.DefaultPrng.init(42);
-    const rand = p.random();
-
-    for (0..1000) |_| {
-        const x = rand.float(f32) * width;
-        const y = rand.float(f32) * height;
-
-        const v = 1000.0;
-        const v_x = (rand.float(f32) * 2 - 1) * v;
-        const v_y = (rand.float(f32) * 2 - 1) * v;
-
-        const s = 3;
-
-        objectManager.addShape(
-            .{ .rectangle = Rectangle.init(
-                .{ .x = x, .y = y },
-                .{ .x = v_x, .y = v_y },
-                s,
-                s,
+    objectManager.addShapes(&.{
+        .{
+            .rectangle = Rectangle.init(
+                .{ .x = 100, .y = height },
+                .{ .x = 0, .y = 0 },
+                50,
+                50,
                 .{ .red = 255, .green = 0, .blue = 0 },
-                0.7,
-                18.0,
-            ) },
-        );
-    }
+                1.0,
+                1.0,
+            ),
+        },
+        .{
+            .rectangle = Rectangle.init(
+                .{ .x = 400, .y = height },
+                .{ .x = -100, .y = 0 },
+                150,
+                150,
+                .{ .red = 0, .green = 0, .blue = 255 },
+                1.0,
+                100000000.0,
+            ),
+        },
+    });
 
     while (c.sfRenderWindow_isOpen(window)) {
         while (c.sfRenderWindow_pollEvent(window, &event)) {
@@ -71,7 +70,7 @@ pub fn main() void {
         world.update(
             objectManager.getShapes(),
             dt,
-            true,
+            false,
             true,
             true,
             width,
