@@ -36,7 +36,7 @@ pub const CollisionSystem = struct {
                 .rectangle => |*rect_b| circleToRectangle(circle_a, rect_b),
             },
             .rectangle => |*rect_a| switch (b.*) {
-                .circle => |*circle_b| circleToRectangle(circle_b, rect_a),
+                .circle => |*circle_b| rectangleToCircle(rect_a, circle_b),
                 .rectangle => |*rect_b| rectangleToRectangle(rect_a, rect_b),
             },
         };
@@ -104,17 +104,74 @@ pub const CollisionSystem = struct {
         };
     }
 
-    fn circleToRectangle(a: *Circle, b: *Rectangle) ?Collision {
-        _ = a;
-        _ = b;
+    fn circleToRectangle(circle: *Circle, rect: *Rectangle) ?Collision {
+        const center = circle.getCenter();
 
+        const top_left = rect.getCorner(.top_left);
+        const bottom_right = rect.getCorner(.bottom_right);
+
+        const closest = Vec2{
+            .x = @max(top_left.x, @min(center.x, bottom_right.x)),
+            .y = @max(top_left.y, @min(center.y, bottom_right.y)),
+        };
+
+        const dx = center.x - closest.x;
+        const dy = center.y - closest.y;
+
+        const distance_squared = dx * dx + dy * dy;
+
+        if (distance_squared > circle.radius * circle.radius) return null;
+
+        const distance = @sqrt(distance_squared);
+
+        // center is inside the rectangle.
+        if (distance == 0) {
+            const rect_center = rect.getCenter();
+
+            const diff_x = center.x - rect_center.x;
+            const diff_y = center.y - rect_center.y;
+
+            const distance_x = rect.width / 2 - @abs(diff_x);
+            const distance_y = rect.height / 2 - @abs(diff_y);
+
+            // push the circle out through its nearest rectangle edge.
+            if (distance_x < distance_y) {
+                return .{
+                    .normal = .{
+                        .x = if (diff_x >= 0) 1 else -1,
+                        .y = 0,
+                    },
+                    .penetration = circle.radius + distance_x,
+                };
+            }
+            return .{
+                .normal = .{
+                    .x = 0,
+                    .y = if (diff_y >= 0) 1 else -1,
+                },
+                .penetration = circle.radius + distance_y,
+            };
+        }
         return .{
             .normal = .{
-                .x = 0,
-                .y = 0,
+                .x = dx / distance,
+                .y = dy / distance,
             },
-            .penetration = 0,
+            .penetration = circle.radius - distance,
         };
+    }
+
+    fn rectangleToCircle(rect: *Rectangle, circle: *Circle) ?Collision {
+        if (circleToRectangle(circle, rect)) |collision| {
+            return .{
+                .normal = .{
+                    .x = -collision.normal.x,
+                    .y = -collision.normal.y,
+                },
+                .penetration = collision.penetration,
+            };
+        }
+        return null;
     }
 
     fn separateBodies(
