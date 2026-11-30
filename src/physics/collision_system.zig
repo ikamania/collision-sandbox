@@ -18,7 +18,7 @@ pub const CollisionSystem = struct {
                 const body_a: *Body = shape_a.getBody();
                 const body_b: *Body = shape_b.getBody();
 
-                if (detectCollision(body_a, body_b)) |collision| {
+                if (detectCollision(shape_a, shape_b)) |collision| {
                     separateBodies(body_a, body_b, collision);
                     resolveCollision(body_a, body_b, collision);
                 }
@@ -29,7 +29,7 @@ pub const CollisionSystem = struct {
         }
     }
 
-    fn detectCollision(a: *Body, b: *Body) ?Collision {
+    fn detectCollision(a: *Shape, b: *Shape) ?Collision {
         return switch (a.*) {
             .circle => |*circle_a| switch (b.*) {
                 .circle => |*circle_b| circleToCircle(circle_a, circle_b),
@@ -42,7 +42,10 @@ pub const CollisionSystem = struct {
         };
     }
 
-    fn rectangleToRectangle(a: *Body, b: *Body) ?Collision {
+    fn rectangleToRectangle(rect_a: *Rectangle, rect_b: *Rectangle) ?Collision {
+        const a = rect_a.body;
+        const b = rect_b.body;
+
         const a_right = a.position.x + a.width;
         const b_right = b.position.x + b.width;
 
@@ -72,9 +75,31 @@ pub const CollisionSystem = struct {
         };
     }
 
-    fn circleToCircle(a: *Body, b: *Body) ?Collision {}
+    fn circleToCircle(a: *Circle, b: *Circle) ?Collision {
+        _ = a;
+        _ = b;
 
-    fn circleToRectangle(a: *Body, b: *Body) ?Collision {}
+        return .{
+            .normal = .{
+                .x = 0,
+                .y = 0,
+            },
+            .penetration = 0,
+        };
+    }
+
+    fn circleToRectangle(a: *Circle, b: *Rectangle) ?Collision {
+        _ = a;
+        _ = b;
+
+        return .{
+            .normal = .{
+                .x = 0,
+                .y = 0,
+            },
+            .penetration = 0,
+        };
+    }
 
     fn separateBodies(
         body_a: *Body,
