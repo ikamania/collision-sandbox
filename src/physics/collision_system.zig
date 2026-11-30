@@ -43,24 +43,24 @@ pub const CollisionSystem = struct {
     }
 
     fn rectangleToRectangle(rect_a: *Rectangle, rect_b: *Rectangle) ?Collision {
-        const a = &rect_a.body;
-        const b = &rect_b.body;
+        const a_top_left = rect_a.getCorner(.top_left);
+        const a_bottom_right = rect_a.getCorner(.bottom_right);
 
-        const a_right = a.position.x + a.width;
-        const b_right = b.position.x + b.width;
+        const b_top_left = rect_b.getCorner(.top_left);
+        const b_bottom_right = rect_b.getCorner(.bottom_right);
 
-        const a_bottom = a.position.y + a.height;
-        const b_bottom = b.position.y + b.height;
-
-        const overlap_x = @min(a_right, b_right) - @max(a.position.x, b.position.x);
-        const overlap_y = @min(a_bottom, b_bottom) - @max(a.position.y, b.position.y);
+        const overlap_x = @min(a_bottom_right.x, b_bottom_right.x) - @max(a_top_left.x, b_top_left.x);
+        const overlap_y = @min(a_bottom_right.y, b_bottom_right.y) - @max(a_top_left.y, b_top_left.y);
 
         if (overlap_x <= 0 or overlap_y <= 0) return null;
+
+        const center_a = rect_a.getCenter();
+        const center_b = rect_b.getCenter();
 
         if (overlap_x < overlap_y) {
             return .{
                 .normal = .{
-                    .x = if (a.position.x < b.position.x) -1 else 1,
+                    .x = if (center_a.x < center_b.x) -1 else 1,
                     .y = 0,
                 },
                 .penetration = overlap_x,
@@ -69,7 +69,7 @@ pub const CollisionSystem = struct {
         return .{
             .normal = .{
                 .x = 0,
-                .y = if (a.position.y < b.position.y) -1 else 1,
+                .y = if (center_a.y < center_b.y) -1 else 1,
             },
             .penetration = overlap_y,
         };
