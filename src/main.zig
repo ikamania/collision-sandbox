@@ -2,8 +2,8 @@ const std = @import("std");
 const c = @import("c");
 
 const Renderer = @import("rendering/renderer.zig").Renderer;
-const ObjectManager = @import("core/objectManager.zig").ObjectManager;
-const PhysicsWorld = @import("physics/physicsWorld.zig").PhysicsWorld;
+const ObjectManager = @import("core/object_manager.zig").ObjectManager;
+const PhysicsWorld = @import("physics/physics_world.zig").PhysicsWorld;
 
 const Shape = @import("objects/shape.zig").Shape;
 const Circle = @import("objects/circle.zig").Circle;
