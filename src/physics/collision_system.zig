@@ -75,16 +75,32 @@ pub const CollisionSystem = struct {
         };
     }
 
-    fn circleToCircle(a: *Circle, b: *Circle) ?Collision {
-        _ = a;
-        _ = b;
+    fn circleToCircle(circle_a: *Circle, circle_b: *Circle) ?Collision {
+        const center_a = circle_a.getCenter();
+        const center_b = circle_b.getCenter();
 
+        const dx = center_a.x - center_b.x;
+        const dy = center_a.y - center_b.y;
+
+        const radius_sum = circle_a.radius + circle_b.radius;
+        const distance_squared = dx * dx + dy * dy;
+
+        if (distance_squared >= radius_sum * radius_sum) return null;
+
+        const distance = @sqrt(distance_squared);
+
+        if (distance == 0) {
+            return .{
+                .normal = .{ .x = 1, .y = 0 },
+                .penetration = radius_sum,
+            };
+        }
         return .{
             .normal = .{
-                .x = 0,
-                .y = 0,
+                .x = dx / distance,
+                .y = dy / distance,
             },
-            .penetration = 0,
+            .penetration = radius_sum - distance,
         };
     }
 
