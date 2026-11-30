@@ -21,6 +21,9 @@ pub const Circle = struct {
     }
 
     pub fn getCenter(self: *Circle) Vec2 {
-        return self.body.position;
+        return .{
+            .x = self.body.position.x + self.radius,
+            .y = self.body.position.y + self.radius,
+        };
     }
 };
