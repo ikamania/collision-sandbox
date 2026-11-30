@@ -1,4 +1,7 @@
 const Shape = @import("../objects/shape.zig").Shape;
+const Circle = @import("../objects/circle.zig").Circle;
+const Rectangle = @import("../objects/rectangle.zig").Rectangle;
+
 const Vec2 = @import("body.zig").Vec2;
 const Body = @import("body.zig").Body;
 
@@ -26,22 +29,35 @@ pub const CollisionSystem = struct {
         }
     }
 
-    fn detectCollision(body_a: *Body, body_b: *Body) ?Collision {
-        const a_right = body_a.position.x + body_a.width;
-        const b_right = body_b.position.x + body_b.width;
+    fn detectCollision(a: *Body, b: *Body) ?Collision {
+        return switch (a.*) {
+            .circle => |*circle_a| switch (b.*) {
+                .circle => |*circle_b| circleToCircle(circle_a, circle_b),
+                .rectangle => |*rect_b| circleToRectangle(circle_a, rect_b),
+            },
+            .rectangle => |*rect_a| switch (b.*) {
+                .circle => |*circle_b| circleToRectangle(circle_b, rect_a),
+                .rectangle => |*rect_b| rectangleToRectangle(rect_a, rect_b),
+            },
+        };
+    }
 
-        const a_bottom = body_a.position.y + body_a.height;
-        const b_bottom = body_b.position.y + body_b.height;
+    fn rectangleToRectangle(a: *Body, b: *Body) ?Collision {
+        const a_right = a.position.x + a.width;
+        const b_right = b.position.x + b.width;
 
-        const overlap_x = @min(a_right, b_right) - @max(body_a.position.x, body_b.position.x);
-        const overlap_y = @min(a_bottom, b_bottom) - @max(body_a.position.y, body_b.position.y);
+        const a_bottom = a.position.y + a.height;
+        const b_bottom = b.position.y + b.height;
+
+        const overlap_x = @min(a_right, b_right) - @max(a.position.x, b.position.x);
+        const overlap_y = @min(a_bottom, b_bottom) - @max(a.position.y, b.position.y);
 
         if (overlap_x <= 0 or overlap_y <= 0) return null;
 
         if (overlap_x < overlap_y) {
             return .{
                 .normal = .{
-                    .x = if (body_a.position.x < body_b.position.x) -1 else 1,
+                    .x = if (a.position.x < b.position.x) -1 else 1,
                     .y = 0,
                 },
                 .penetration = overlap_x,
@@ -50,11 +66,15 @@ pub const CollisionSystem = struct {
         return .{
             .normal = .{
                 .x = 0,
-                .y = if (body_a.position.y < body_b.position.y) -1 else 1,
+                .y = if (a.position.y < b.position.y) -1 else 1,
             },
             .penetration = overlap_y,
         };
     }
+
+    fn circleToCircle(a: *Body, b: *Body) ?Collision {}
+
+    fn circleToRectangle(a: *Body, b: *Body) ?Collision {}
 
     fn separateBodies(
         body_a: *Body,
