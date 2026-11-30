@@ -32,6 +32,7 @@ pub fn main() void {
 
     //
     var objectManager = ObjectManager{};
+    var world = PhysicsWorld{ .gravity = 9.8, .substeps = 1 };
     //
     var p = std.Random.DefaultPrng.init(42);
     const rand = p.random();
@@ -67,10 +68,9 @@ pub fn main() void {
         }
         const dt = c.sfTime_asSeconds(c.sfClock_restart(clock));
 
-        PhysicsWorld.update(
+        world.update(
             objectManager.getShapes(),
             dt,
-            1,
             true,
             true,
             true,
