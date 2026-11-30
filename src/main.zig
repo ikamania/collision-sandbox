@@ -37,7 +37,7 @@ pub fn main() void {
     var p = std.Random.DefaultPrng.init(42);
     const rand = p.random();
 
-    for (0..1000) |_| {
+    for (0..1000) |i| {
         const x = rand.float(f32) * width;
         const y = rand.float(f32) * height;
 
@@ -45,19 +45,32 @@ pub fn main() void {
         const v_x = (rand.float(f32) * 2 - 1) * v;
         const v_y = (rand.float(f32) * 2 - 1) * v;
 
-        const s = 3;
+        const s = 4;
 
-        objectManager.addShape(
-            .{ .rectangle = Rectangle.init(
-                .{ .x = x, .y = y },
-                .{ .x = v_x, .y = v_y },
-                s,
-                s,
-                .{ .red = 255, .green = 0, .blue = 0 },
-                0.7,
-                18.0,
-            ) },
-        );
+        if (i % 2 == 0) {
+            objectManager.addShape(
+                .{ .rectangle = Rectangle.init(
+                    .{ .x = x, .y = y },
+                    .{ .x = v_x, .y = v_y },
+                    s,
+                    s,
+                    .{ .red = 255, .green = 0, .blue = 0 },
+                    0.7,
+                    18.0,
+                ) },
+            );
+        } else {
+            objectManager.addShape(
+                .{ .circle = Circle.init(
+                    .{ .x = x, .y = y },
+                    .{ .x = v_x, .y = v_y },
+                    s / 2,
+                    .{ .red = 255, .green = 0, .blue = 0 },
+                    0.7,
+                    18.0,
+                ) },
+            );
+        }
     }
 
     while (c.sfRenderWindow_isOpen(window)) {

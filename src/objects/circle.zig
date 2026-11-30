@@ -19,4 +19,11 @@ pub const Circle = struct {
             .mass = mass,
         }, .radius = radius, .color = color };
     }
+
+    pub fn getCenter(self: *Circle) Vec2 {
+        return .{
+            .x = self.body.position.x + self.radius,
+            .y = self.body.position.y + self.radius,
+        };
+    }
 };

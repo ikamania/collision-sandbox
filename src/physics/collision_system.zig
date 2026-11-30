@@ -1,4 +1,7 @@
 const Shape = @import("../objects/shape.zig").Shape;
+const Circle = @import("../objects/circle.zig").Circle;
+const Rectangle = @import("../objects/rectangle.zig").Rectangle;
+
 const Vec2 = @import("body.zig").Vec2;
 const Body = @import("body.zig").Body;
 
@@ -15,7 +18,7 @@ pub const CollisionSystem = struct {
                 const body_a: *Body = shape_a.getBody();
                 const body_b: *Body = shape_b.getBody();
 
-                if (detectCollision(body_a, body_b)) |collision| {
+                if (detectCollision(shape_a, shape_b)) |collision| {
                     separateBodies(body_a, body_b, collision);
                     resolveCollision(body_a, body_b, collision);
                 }
@@ -26,22 +29,38 @@ pub const CollisionSystem = struct {
         }
     }
 
-    fn detectCollision(body_a: *Body, body_b: *Body) ?Collision {
-        const a_right = body_a.position.x + body_a.width;
-        const b_right = body_b.position.x + body_b.width;
+    fn detectCollision(a: *Shape, b: *Shape) ?Collision {
+        return switch (a.*) {
+            .circle => |*circle_a| switch (b.*) {
+                .circle => |*circle_b| circleToCircle(circle_a, circle_b),
+                .rectangle => |*rect_b| circleToRectangle(circle_a, rect_b),
+            },
+            .rectangle => |*rect_a| switch (b.*) {
+                .circle => |*circle_b| rectangleToCircle(rect_a, circle_b),
+                .rectangle => |*rect_b| rectangleToRectangle(rect_a, rect_b),
+            },
+        };
+    }
 
-        const a_bottom = body_a.position.y + body_a.height;
-        const b_bottom = body_b.position.y + body_b.height;
+    fn rectangleToRectangle(rect_a: *Rectangle, rect_b: *Rectangle) ?Collision {
+        const a_top_left = rect_a.getCorner(.top_left);
+        const a_bottom_right = rect_a.getCorner(.bottom_right);
 
-        const overlap_x = @min(a_right, b_right) - @max(body_a.position.x, body_b.position.x);
-        const overlap_y = @min(a_bottom, b_bottom) - @max(body_a.position.y, body_b.position.y);
+        const b_top_left = rect_b.getCorner(.top_left);
+        const b_bottom_right = rect_b.getCorner(.bottom_right);
+
+        const overlap_x = @min(a_bottom_right.x, b_bottom_right.x) - @max(a_top_left.x, b_top_left.x);
+        const overlap_y = @min(a_bottom_right.y, b_bottom_right.y) - @max(a_top_left.y, b_top_left.y);
 
         if (overlap_x <= 0 or overlap_y <= 0) return null;
+
+        const center_a = rect_a.getCenter();
+        const center_b = rect_b.getCenter();
 
         if (overlap_x < overlap_y) {
             return .{
                 .normal = .{
-                    .x = if (body_a.position.x < body_b.position.x) -1 else 1,
+                    .x = if (center_a.x < center_b.x) -1 else 1,
                     .y = 0,
                 },
                 .penetration = overlap_x,
@@ -50,10 +69,109 @@ pub const CollisionSystem = struct {
         return .{
             .normal = .{
                 .x = 0,
-                .y = if (body_a.position.y < body_b.position.y) -1 else 1,
+                .y = if (center_a.y < center_b.y) -1 else 1,
             },
             .penetration = overlap_y,
         };
+    }
+
+    fn circleToCircle(circle_a: *Circle, circle_b: *Circle) ?Collision {
+        const center_a = circle_a.getCenter();
+        const center_b = circle_b.getCenter();
+
+        const dx = center_a.x - center_b.x;
+        const dy = center_a.y - center_b.y;
+
+        const radius_sum = circle_a.radius + circle_b.radius;
+        const distance_squared = dx * dx + dy * dy;
+
+        if (distance_squared >= radius_sum * radius_sum) return null;
+
+        const distance = @sqrt(distance_squared);
+
+        if (distance == 0) {
+            return .{
+                .normal = .{ .x = 1, .y = 0 },
+                .penetration = radius_sum,
+            };
+        }
+        return .{
+            .normal = .{
+                .x = dx / distance,
+                .y = dy / distance,
+            },
+            .penetration = radius_sum - distance,
+        };
+    }
+
+    fn circleToRectangle(circle: *Circle, rect: *Rectangle) ?Collision {
+        const center = circle.getCenter();
+
+        const top_left = rect.getCorner(.top_left);
+        const bottom_right = rect.getCorner(.bottom_right);
+
+        const closest = Vec2{
+            .x = @max(top_left.x, @min(center.x, bottom_right.x)),
+            .y = @max(top_left.y, @min(center.y, bottom_right.y)),
+        };
+
+        const dx = center.x - closest.x;
+        const dy = center.y - closest.y;
+
+        const distance_squared = dx * dx + dy * dy;
+
+        if (distance_squared > circle.radius * circle.radius) return null;
+
+        const distance = @sqrt(distance_squared);
+
+        // center is inside the rectangle.
+        if (distance == 0) {
+            const rect_center = rect.getCenter();
+
+            const diff_x = center.x - rect_center.x;
+            const diff_y = center.y - rect_center.y;
+
+            const distance_x = rect.width / 2 - @abs(diff_x);
+            const distance_y = rect.height / 2 - @abs(diff_y);
+
+            // push the circle out through its nearest rectangle edge.
+            if (distance_x < distance_y) {
+                return .{
+                    .normal = .{
+                        .x = if (diff_x >= 0) 1 else -1,
+                        .y = 0,
+                    },
+                    .penetration = circle.radius + distance_x,
+                };
+            }
+            return .{
+                .normal = .{
+                    .x = 0,
+                    .y = if (diff_y >= 0) 1 else -1,
+                },
+                .penetration = circle.radius + distance_y,
+            };
+        }
+        return .{
+            .normal = .{
+                .x = dx / distance,
+                .y = dy / distance,
+            },
+            .penetration = circle.radius - distance,
+        };
+    }
+
+    fn rectangleToCircle(rect: *Rectangle, circle: *Circle) ?Collision {
+        if (circleToRectangle(circle, rect)) |collision| {
+            return .{
+                .normal = .{
+                    .x = -collision.normal.x,
+                    .y = -collision.normal.y,
+                },
+                .penetration = collision.penetration,
+            };
+        }
+        return null;
     }
 
     fn separateBodies(
