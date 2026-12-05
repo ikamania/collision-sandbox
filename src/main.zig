@@ -9,6 +9,8 @@ const Shape = @import("objects/shape.zig").Shape;
 const Circle = @import("objects/circle.zig").Circle;
 const Rectangle = @import("objects/rectangle.zig").Rectangle;
 
+const RandomShapes = @import("scenarios/random_shapes.zig");
+
 const width = 800;
 const height = 600;
 
@@ -30,48 +32,10 @@ pub fn main() void {
     const clock = c.sfClock_create() orelse return;
     defer c.sfClock_destroy(clock);
 
-    //
     var objectManager = ObjectManager{};
     var world = PhysicsWorld{ .gravity = 9.8, .substeps = 1 };
-    //
-    var p = std.Random.DefaultPrng.init(42);
-    const rand = p.random();
 
-    for (0..1000) |i| {
-        const x = rand.float(f32) * width;
-        const y = rand.float(f32) * height;
-
-        const v = 1000.0;
-        const v_x = (rand.float(f32) * 2 - 1) * v;
-        const v_y = (rand.float(f32) * 2 - 1) * v;
-
-        const s = 4;
-
-        if (i % 2 == 0) {
-            objectManager.addShape(
-                .{ .rectangle = Rectangle.init(
-                    .{ .x = x, .y = y },
-                    .{ .x = v_x, .y = v_y },
-                    s,
-                    s,
-                    .{ .red = 255, .green = 0, .blue = 0 },
-                    0.7,
-                    18.0,
-                ) },
-            );
-        } else {
-            objectManager.addShape(
-                .{ .circle = Circle.init(
-                    .{ .x = x, .y = y },
-                    .{ .x = v_x, .y = v_y },
-                    s / 2,
-                    .{ .red = 255, .green = 0, .blue = 0 },
-                    0.7,
-                    18.0,
-                ) },
-            );
-        }
-    }
+    RandomShapes.addRandomShapes(&objectManager, 1000, width, height);
 
     while (c.sfRenderWindow_isOpen(window)) {
         while (c.sfRenderWindow_pollEvent(window, &event)) {
