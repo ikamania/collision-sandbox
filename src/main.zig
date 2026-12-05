@@ -35,7 +35,7 @@ pub fn main() void {
     var objectManager = ObjectManager{};
     var world = PhysicsWorld{ .gravity = 9.8, .substeps = 1 };
 
-    RandomShapes.addRandomShapes(&objectManager, 1000, width, height);
+    RandomShapes.addRandomShapes(&objectManager, 1000, 5, width, height);
 
     while (c.sfRenderWindow_isOpen(window)) {
         while (c.sfRenderWindow_pollEvent(window, &event)) {
